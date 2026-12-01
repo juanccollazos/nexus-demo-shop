@@ -22,6 +22,9 @@ function parseCheckoutRequest(body: unknown): CheckoutRequest {
     if (!item || typeof item !== 'object' || typeof (item as { sku?: unknown }).sku !== 'string') {
       throw new HttpError(400, 'Cada producto del carrito debe tener un "sku".');
     }
+    if (!('quantity' in item)) {
+      throw new HttpError(400, 'Cada producto del carrito debe tener una "quantity".');
+    }
   }
 
   return {

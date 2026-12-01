@@ -2,6 +2,7 @@
  * Cart pricing: quantities, coupons and totals. All amounts are in COP (base currency).
  */
 import { getProduct } from './catalog';
+import { HttpError } from './http';
 
 export interface CartItemInput {
   sku: string;
@@ -31,6 +32,8 @@ export interface Totals {
 }
 
 export const MAX_DISCOUNT_PERCENT = 50;
+export const MIN_QUANTITY = 1;
+export const MAX_QUANTITY = 99;
 
 export const COUPONS: Record<string, Coupon> = {
   BIENVENIDA10: { percent: 10, description: '10 % de descuento en tu primera compra' },
@@ -38,8 +41,31 @@ export const COUPONS: Record<string, Coupon> = {
   MITAD50: { percent: 50, description: '50 % en la semana del aniversario' },
 };
 
-export function parseQuantity(value: number | string): number {
-  return typeof value === 'number' ? value : Number(value);
+/**
+ * Single point of quantity normalization. Returns an integer in 1..99 or throws HttpError(400).
+ * Never returns NaN, Infinity, decimals or out-of-range values.
+ */
+export function parseQuantity(value: unknown): number {
+  const invalid = () =>
+    new HttpError(400, `La cantidad debe ser un número entero entre ${MIN_QUANTITY} y ${MAX_QUANTITY}.`);
+
+  let quantity: number;
+  if (typeof value === 'string') {
+    const text = value.trim();
+    if (!/^\d+$/.test(text)) {
+      throw invalid();
+    }
+    quantity = Number(text);
+  } else if (typeof value === 'number') {
+    quantity = value;
+  } else {
+    throw invalid();
+  }
+
+  if (!Number.isInteger(quantity) || quantity < MIN_QUANTITY || quantity > MAX_QUANTITY) {
+    throw invalid();
+  }
+  return quantity;
 }
 
 /** Normalizes a coupon code; returns '' for non-string input. */
