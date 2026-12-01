@@ -1,4 +1,4 @@
-import { BASE_CURRENCY, convertFromCop, formatMoney } from '../src/currency';
+import { BASE_CURRENCY, CURRENCIES, convertFromCop, formatMoney } from '../src/currency';
 import { HttpError, json, readJsonBody } from '../src/http';
 import { withMonitoring } from '../src/monitor';
 import { computeTotals, type CartItemInput } from '../src/pricing';
@@ -24,10 +24,16 @@ function parseCheckoutRequest(body: unknown): CheckoutRequest {
     }
   }
 
+  const normalizedCurrency =
+    typeof currency === 'string' && currency.trim() !== '' ? currency.trim().toUpperCase() : BASE_CURRENCY;
+  if (!Object.prototype.hasOwnProperty.call(CURRENCIES, normalizedCurrency)) {
+    throw new HttpError(400, `Moneda no soportada: "${normalizedCurrency}". Usa COP o USD.`);
+  }
+
   return {
     items: items as CartItemInput[],
     couponCode: typeof couponCode === 'string' && couponCode.trim() !== '' ? couponCode : undefined,
-    currency: typeof currency === 'string' && currency.trim() !== '' ? currency.trim().toUpperCase() : BASE_CURRENCY,
+    currency: normalizedCurrency,
   };
 }
 

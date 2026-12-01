@@ -2,6 +2,7 @@
  * Cart pricing: quantities, coupons and totals. All amounts are in COP (base currency).
  */
 import { getProduct } from './catalog';
+import { HttpError } from './http';
 
 export interface CartItemInput {
   sku: string;
@@ -31,6 +32,8 @@ export interface Totals {
 }
 
 export const MAX_DISCOUNT_PERCENT = 50;
+export const MIN_QUANTITY = 1;
+export const MAX_QUANTITY = 99;
 
 export const COUPONS: Record<string, Coupon> = {
   BIENVENIDA10: { percent: 10, description: '10 % de descuento en tu primera compra' },
@@ -38,8 +41,30 @@ export const COUPONS: Record<string, Coupon> = {
   MITAD50: { percent: 50, description: '50 % en la semana del aniversario' },
 };
 
-export function parseQuantity(value: number | string): number {
-  return typeof value === 'number' ? value : Number(value);
+/**
+ * Validates and normalizes a quantity. Returns an integer between 1 and 99,
+ * or throws HttpError(400) for any invalid input.
+ */
+export function parseQuantity(value: unknown): number {
+  const invalid = () =>
+    new HttpError(400, `La cantidad debe ser un número entero entre ${MIN_QUANTITY} y ${MAX_QUANTITY}.`);
+
+  let quantity: number;
+  if (typeof value === 'number') {
+    if (!Number.isInteger(value)) throw invalid();
+    quantity = value;
+  } else if (typeof value === 'string') {
+    const text = value.trim();
+    if (!/^\d+$/.test(text)) throw invalid();
+    quantity = Number(text);
+  } else {
+    throw invalid();
+  }
+
+  if (!Number.isInteger(quantity) || quantity < MIN_QUANTITY || quantity > MAX_QUANTITY) {
+    throw invalid();
+  }
+  return quantity;
 }
 
 /** Looks up a coupon by code (case/space-insensitive). Only own properties count. */
@@ -59,11 +84,17 @@ export function applyCoupon(subtotal: number, code: string): number {
 }
 
 export function computeTotals(items: CartItemInput[], couponCode?: string): Totals {
+  if (!Array.isArray(items)) {
+    throw new HttpError(400, 'El carrito debe ser una lista de productos.');
+  }
   const warnings: string[] = [];
 
   const lines = items.map((item): CartLine => {
-    const product = getProduct(item.sku);
+    if (!item || typeof item !== 'object') {
+      throw new HttpError(400, 'Cada producto del carrito debe ser un objeto con "sku" y "quantity".');
+    }
     const quantity = parseQuantity(item.quantity);
+    const product = getProduct(item.sku);
     if (quantity > product.stock) {
       warnings.push(`Solo quedan ${product.stock} unidades de ${product.name}; el envío puede tardar más.`);
     }
@@ -87,6 +118,7 @@ export function computeTotals(items: CartItemInput[], couponCode?: string): Tota
   }
   const total = subtotal - discount;
 
+  // Safety net for internal defects only; client input is validated above.
   if (!Number.isFinite(total) || total < 0) {
     throw new RangeError(`Invalid total: ${total}`);
   }
