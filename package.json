@@ -1,0 +1,16 @@
+{
+  "name": "nexus-demo-shop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tienda de demostración monitoreada y mantenida por NEXUS",
+  "license": "MIT",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

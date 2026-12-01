@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nexus Demo Shop</title>
+    <meta name="description" content="Tienda de demostración monitoreada y mantenida por NEXUS." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M9 23V9h3l8 9V9h3v14h-3l-8-9v9z' fill='white'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <a class="brand" href="/">
+          <span class="brand__logo" aria-hidden="true">N</span>
+          <span>
+            <span class="brand__name">Nexus Demo Shop</span>
+            <span class="brand__tagline">Tienda de demostración · checkout-api</span>
+          </span>
+        </a>
+        <div class="topbar__status">
+          <span class="pill pill--live"><span class="dot"></span>En producción</span>
+          <span class="pill" id="header-version">versión …</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="shop" aria-label="Tienda">
+        <div class="catalog">
+          <div class="section-head">
+            <h1>Catálogo</h1>
+            <p>Precios en pesos colombianos (COP). Agrega productos y paga en COP o USD.</p>
+          </div>
+          <div id="products" class="products" aria-live="polite">
+            <p class="muted">Cargando catálogo…</p>
+          </div>
+        </div>
+
+        <aside class="cart card" aria-label="Carrito">
+          <div class="cart__head">
+            <h2>Tu carrito</h2>
+            <span class="badge" id="cart-count">0</span>
+          </div>
+          <ul id="cart-lines" class="cart__lines"></ul>
+          <p id="cart-empty" class="muted cart__empty">Tu carrito está vacío.</p>
+
+          <form id="checkout-form" class="cart__form" autocomplete="off">
+            <label class="field">
+              <span>Cupón de descuento</span>
+              <input id="coupon" name="coupon" type="text" placeholder="Ej. BIENVENIDA10" />
+            </label>
+            <label class="field">
+              <span>Moneda</span>
+              <select id="currency" name="currency">
+                <option value="COP">COP — Peso colombiano</option>
+                <option value="USD">USD — Dólar estadounidense</option>
+                <option value="EUR">EUR — Euro</option>
+              </select>
+            </label>
+            <button id="checkout-button" class="btn btn--primary btn--block" type="submit">Pagar</button>
+          </form>
+
+          <div id="checkout-result" class="result" hidden></div>
+        </aside>
+      </section>
+
+      <section class="incidents" aria-labelledby="incidents-title">
+        <div class="incidents__head">
+          <div>
+            <span class="eyebrow">Zona de pruebas</span>
+            <h2 id="incidents-title">Panel de incidentes controlados</h2>
+            <p>
+              Estos botones envían peticiones reales al checkout desplegado. Si la API falla, el error se reporta a
+              NEXUS, que lo analiza, corrige, prueba y despliega de forma autónoma.
+            </p>
+          </div>
+        </div>
+
+        <div class="scenarios">
+          <article class="scenario">
+            <span class="scenario__tag">B1 · pricing</span>
+            <h3>Cupón inexistente</h3>
+            <p>Checkout de una camiseta con el cupón <code>NOEXISTE</code>.</p>
+            <button class="btn btn--danger" type="button" data-scenario="b1">Disparar B1</button>
+          </article>
+          <article class="scenario">
+            <span class="scenario__tag">B2 · pricing</span>
+            <h3>Cantidad decimal</h3>
+            <p>Checkout de una taza con cantidad <code>2,5</code>.</p>
+            <button class="btn btn--danger" type="button" data-scenario="b2">Disparar B2</button>
+          </article>
+          <article class="scenario">
+            <span class="scenario__tag">B3 · currency</span>
+            <h3>Moneda no soportada</h3>
+            <p>Checkout de una camiseta pagando en <code>EUR</code>.</p>
+            <button class="btn btn--danger" type="button" data-scenario="b3">Disparar B3</button>
+          </article>
+        </div>
+
+        <form id="custom-form" class="custom" autocomplete="off">
+          <h3>Petición personalizada</h3>
+          <div class="custom__grid">
+            <label class="field">
+              <span>Producto</span>
+              <select id="custom-sku" name="sku"></select>
+            </label>
+            <label class="field">
+              <span>Cantidad</span>
+              <input id="custom-quantity" name="quantity" type="text" value="1" />
+            </label>
+            <label class="field">
+              <span>Cupón</span>
+              <input id="custom-coupon" name="coupon" type="text" placeholder="(opcional)" />
+            </label>
+            <label class="field">
+              <span>Moneda</span>
+              <input id="custom-currency" name="currency" type="text" value="COP" />
+            </label>
+            <button class="btn btn--dark" type="submit">Enviar petición</button>
+          </div>
+        </form>
+
+        <div id="incident-output" class="incident-output" aria-live="polite">
+          <p class="muted">Aún no has disparado ningún escenario.</p>
+        </div>
+
+        <details class="relay">
+          <summary>Relay desde el navegador (respaldo)</summary>
+          <p>
+            Si la API no logra contactar a NEXUS, esta página reenvía el reporte a la URL configurada aquí. También
+            puedes abrir la página con <code>?nexus=&lt;url&gt;</code>.
+          </p>
+          <form id="relay-form" class="relay__form" autocomplete="off">
+            <label class="field">
+              <span>URL de NEXUS</span>
+              <input id="relay-url" type="url" placeholder="http://localhost:4000" />
+            </label>
+            <label class="field">
+              <span>Token de ingesta (opcional)</span>
+              <input id="relay-token" type="password" placeholder="x-nexus-ingest-token" />
+            </label>
+            <div class="relay__actions">
+              <button class="btn btn--dark" type="submit">Guardar</button>
+              <button class="btn btn--ghost" type="button" id="relay-clear">Borrar</button>
+            </div>
+          </form>
+          <p id="relay-status" class="muted"></p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <span class="footer__brand"><span class="dot dot--ok"></span>Monitoreado por NEXUS</span>
+        <span id="footer-version" class="footer__meta">versión desconocida</span>
+      </div>
+    </footer>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
