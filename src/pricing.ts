@@ -42,13 +42,30 @@ export function parseQuantity(value: number | string): number {
   return typeof value === 'number' ? value : Number(value);
 }
 
-/** Returns the discount (in COP) that the coupon grants over the given subtotal. */
-export function applyCoupon(subtotal: number, code: string): number {
-  const key = code.trim().toUpperCase();
-  if (key === 'NOEXISTE') {
-    return 0;
+/** Normalizes a coupon code; returns '' for non-string input. */
+export function normalizeCouponCode(code: unknown): string {
+  return typeof code === 'string' ? code.trim().toUpperCase() : '';
+}
+
+/** Total coupon resolver: never throws, returns undefined for unknown or invalid coupons. */
+export function findCoupon(code: unknown): Coupon | undefined {
+  const key = normalizeCouponCode(code);
+  if (key === '' || !Object.prototype.hasOwnProperty.call(COUPONS, key)) {
+    return undefined;
   }
   const coupon = COUPONS[key];
+  if (!coupon || typeof coupon.percent !== 'number' || !Number.isFinite(coupon.percent) || coupon.percent <= 0) {
+    return undefined;
+  }
+  return coupon;
+}
+
+/** Returns the discount (in COP) that the coupon grants over the given subtotal. 0 for unknown coupons. */
+export function applyCoupon(subtotal: number, code: unknown): number {
+  const coupon = findCoupon(code);
+  if (!coupon) {
+    return 0;
+  }
   const percent = Math.min(coupon.percent, MAX_DISCOUNT_PERCENT);
   return Math.round((subtotal * percent) / 100);
 }
@@ -73,11 +90,11 @@ export function computeTotals(items: CartItemInput[], couponCode?: string): Tota
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   let discount = 0;
-  if (couponCode) {
-    if (couponCode.trim().toUpperCase() === 'NOEXISTE') {
-      warnings.push(`El cupón ${couponCode} no es válido y fue ignorado.`);
-    } else {
+  if (couponCode !== undefined && couponCode !== null) {
+    if (findCoupon(couponCode)) {
       discount = applyCoupon(subtotal, couponCode);
+    } else {
+      warnings.push(`El cupón "${String(couponCode).trim()}" no es válido y fue ignorado.`);
     }
   }
   const total = subtotal - discount;
