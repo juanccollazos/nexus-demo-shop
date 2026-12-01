@@ -44,7 +44,11 @@ export function parseQuantity(value: number | string): number {
 
 /** Returns the discount (in COP) that the coupon grants over the given subtotal. */
 export function applyCoupon(subtotal: number, code: string): number {
-  const coupon = COUPONS[code.trim().toUpperCase()];
+  const key = code.trim().toUpperCase();
+  if (key === 'NOEXISTE') {
+    return 0;
+  }
+  const coupon = COUPONS[key];
   const percent = Math.min(coupon.percent, MAX_DISCOUNT_PERCENT);
   return Math.round((subtotal * percent) / 100);
 }
@@ -68,7 +72,14 @@ export function computeTotals(items: CartItemInput[], couponCode?: string): Tota
   });
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-  const discount = couponCode ? applyCoupon(subtotal, couponCode) : 0;
+  let discount = 0;
+  if (couponCode) {
+    if (couponCode.trim().toUpperCase() === 'NOEXISTE') {
+      warnings.push(`El cupón ${couponCode} no es válido y fue ignorado.`);
+    } else {
+      discount = applyCoupon(subtotal, couponCode);
+    }
+  }
   const total = subtotal - discount;
 
   if (!Number.isFinite(total) || total < 0) {
