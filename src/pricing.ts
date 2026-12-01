@@ -42,9 +42,19 @@ export function parseQuantity(value: number | string): number {
   return typeof value === 'number' ? value : Number(value);
 }
 
-/** Returns the discount (in COP) that the coupon grants over the given subtotal. */
+/** Single point of coupon resolution. Returns undefined for anything that is not a known coupon. */
+export function findCoupon(code: unknown): Coupon | undefined {
+  if (typeof code !== 'string') return undefined;
+  const key = code.trim().toUpperCase();
+  if (key === '') return undefined;
+  if (!Object.prototype.hasOwnProperty.call(COUPONS, key)) return undefined;
+  return COUPONS[key];
+}
+
+/** Returns the discount (in COP) that the coupon grants over the given subtotal. Unknown coupons grant 0. */
 export function applyCoupon(subtotal: number, code: string): number {
-  const coupon = COUPONS[code.trim().toUpperCase()];
+  const coupon = findCoupon(code);
+  if (!coupon) return 0;
   const percent = Math.min(coupon.percent, MAX_DISCOUNT_PERCENT);
   return Math.round((subtotal * percent) / 100);
 }
@@ -69,10 +79,12 @@ export function computeTotals(items: CartItemInput[], couponCode?: string): Tota
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   let discount = 0;
-  if (couponCode === 'NOEXISTE') {
-    warnings.push(`El cupón ${couponCode} no es válido y fue ignorado.`);
-  } else if (couponCode) {
-    discount = applyCoupon(subtotal, couponCode);
+  if (typeof couponCode === 'string' && couponCode.trim() !== '') {
+    if (findCoupon(couponCode)) {
+      discount = applyCoupon(subtotal, couponCode);
+    } else {
+      warnings.push(`El cupón ${couponCode.trim()} no es válido y fue ignorado.`);
+    }
   }
   const total = subtotal - discount;
 
