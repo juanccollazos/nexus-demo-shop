@@ -68,7 +68,12 @@ export function computeTotals(items: CartItemInput[], couponCode?: string): Tota
   });
 
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
-  const discount = couponCode ? applyCoupon(subtotal, couponCode) : 0;
+  let discount = 0;
+  if (couponCode === 'NOEXISTE') {
+    warnings.push(`El cupón ${couponCode} no es válido y fue ignorado.`);
+  } else if (couponCode) {
+    discount = applyCoupon(subtotal, couponCode);
+  }
   const total = subtotal - discount;
 
   if (!Number.isFinite(total) || total < 0) {
